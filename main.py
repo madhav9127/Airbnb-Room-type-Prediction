@@ -1,9 +1,14 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 import pandas as pd
 from pydantic import BaseModel, Field
 import joblib
 from fastapi.middleware.cors import CORSMiddleware
 
+
+BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI()
 
@@ -20,7 +25,7 @@ COLUMNS = ["latitude", "longitude", "price", "minimum_nights",
     "calculated_host_listings_count", "availability_365",
     "neighbourhood_group", "neighbourhood",]
 
-model = joblib.load("Model_Pipeline.pkl")  # Load the pre-trained model pipeline
+model = joblib.load(BASE_DIR / "Model_Pipeline.pkl")  # Load the pre-trained model pipeline
 
 #Pydantic Model = the input validation
 class Features(BaseModel):
@@ -37,9 +42,25 @@ class Features(BaseModel):
 
 
 
-@app.get('/')
-def greet():
-    return "Hello Guyss"
+@app.get('/health')
+def health():
+    return {"status": "ok"}
+
+
+# The frontend is served from the same app, so one deployment covers both.
+@app.get('/', include_in_schema=False)
+def index():
+    return FileResponse(BASE_DIR / "index.html")
+
+
+@app.get('/style.css', include_in_schema=False)
+def style():
+    return FileResponse(BASE_DIR / "style.css")
+
+
+@app.get('/script.js', include_in_schema=False)
+def script():
+    return FileResponse(BASE_DIR / "script.js")
 
 
 @app.post('/predict')
